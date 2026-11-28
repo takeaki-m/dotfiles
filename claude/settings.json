@@ -125,21 +125,11 @@
     ],
     "SessionStart": [
       {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/take/.claude/hooks/herdr-agent-state.sh' session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "clear",
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/Users/take/.claude/hooks/handoff-on-clear.sh'",
+            "command": "bash \"$HOME/.claude/hooks/handoff-on-clear.sh\"",
             "timeout": 10
           }
         ]

@@ -12,6 +12,13 @@ ln -sfn $CLAUDE_SETTINGS_FOLDER_PATH/statusline.js $HOME/.claude/statusline.js
 ln -sfn $CLAUDE_SETTINGS_FOLDER_PATH/commands $HOME/.claude/commands
 
 ln -sfn $CLAUDE_SETTINGS_FOLDER_PATH/keybindings.json $HOME/.claude/keybindings.json
+
+# Hooks
+# ~/.claude/hooks には herdr などのツールが自分の管理するスクリプトを書き込むため、
+# ディレクトリごとではなく自作スクリプトだけをファイル単位でリンクする
+# (ディレクトリごとリンクすると、ツールが生成したファイルまで dotfiles 側に入ってしまう)
+mkdir -p $HOME/.claude/hooks
+ln -sfn $CLAUDE_SETTINGS_FOLDER_PATH/hooks/handoff-on-clear.sh $HOME/.claude/hooks/handoff-on-clear.sh
 # MCP Servers
 # 以下は参考のコマンド
 # user levelで定義すると全てのプロジェクトで有効になる。
