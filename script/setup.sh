@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 LOCAL_BIN_PATH="$HOME/.local/bin"
 
 # リンク対象。追加するスクリプトはここに並べる
-TARGETS="ascii2md.py"
+TARGETS="ascii2md.py review2ref.py"
 
 mkdir -p "$LOCAL_BIN_PATH"
 
