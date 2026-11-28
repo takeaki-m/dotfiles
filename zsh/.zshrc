@@ -36,13 +36,15 @@ test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell
 
 [[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"
 # The following lines have been added by Docker Desktop to enable Docker CLI completions.
-fpath=(/Users/take/.docker/completions $fpath)
+# ユーザー名の異なる環境でも動くよう、Docker Desktop が書いた絶対パスを $HOME に置き換えている
+fpath=($HOME/.docker/completions $fpath)
 autoload -Uz compinit
 compinit
 # End of Docker CLI completions
 
 # Added by Antigravity
-export PATH="/Users/take/.antigravity/antigravity/bin:$PATH"
+# ユーザー名の異なる環境でも動くよう、インストーラが書いた絶対パスを $HOME に置き換えている
+export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 
 # volta
 export VOLTA_HOME=$HOME/.volta
