@@ -27,3 +27,11 @@ command = "exec \"${SHELL:-sh}\""
 description = "open scratch terminal"
 width = "80%"
 height = "80%"
+
+# メモを作業中のペインの隣に開き、編集を続けながら行き来できるようにする
+# 分割結果のIDを使い、作成したペインにだけ無名のNeovimを起動する
+[[keys.command]]
+key = "prefix+m"
+type = "shell"
+command = '''pane_id=$(herdr pane split "$HERDR_ACTIVE_PANE_ID" --direction right --focus | jq -er '.result.pane.pane_id') && herdr pane run "$pane_id" "nvim '+startinsert'"'''
+description = "open memo in split pane"
