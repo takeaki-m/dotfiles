@@ -77,8 +77,10 @@ today(){
         local colorscheme="tokyonight-day"
     fi
 
-    command nvim "$monthly_note"
-
+    # メモ用バッファは、起動時とフォーカス復帰時にすぐ入力できる状態にする。
+    command nvim "$monthly_note" \
+      -c 'autocmd FocusGained <buffer> startinsert' \
+      -c 'startinsert'
     # Obsidianでdaily note方式ではなくて、weekly noteにするため次のコマンドをコメントアウトする
     # 昨日分のファイル存在で分岐
     #if [[ -f "$yesterday_note" ]]; then
@@ -352,18 +354,42 @@ gwr() {
 }
 
 
+# developブランチからreleaseブランチを作成し、mainへのPRを作成する
+# 全体の流れ: developにいることを確認 → releaseブランチ作成 → PR作成 → developへ戻る
+# 背景: HEADがdevelop以外の状態で実行すると、意図しないブランチを起点にreleaseブランチが
+#       作られてしまう不具合があったため、開始前にdevelop上にいることを必須とする
 release() {
+  # vared -c で作られる変数がシェル全体に残らないようlocal宣言する
+  local base_branch="develop"
+  local current_branch branch_suffix pr_title_suffix
+
+  # 起点ブランチの確認(detached HEADの場合は空文字になるため、これも弾かれる)
+  current_branch=$(git branch --show-current) || return 1
+  if [ "$current_branch" != "$base_branch" ]; then
+    echo "Blocked: releaseブランチは ${base_branch} から作成してください (current: ${current_branch:-detached HEAD})" >&2
+    return 1
+  fi
+
   echo "Release準備を開始します"
   echo "Releaseブランチを作成します"
   echo "Release branch suffix: リリース内容を英語で入力してください">&2
   # readではなくvaredを使ってemacsキーバインド(Ctrl-H等)を有効化する
-  vared -c -p "content(english)" branch_suffix 
-  git checkout -b "release/$(date '+%Y-%m')/$branch_suffix"
+  vared -c -p "content(english)" branch_suffix
+  # 失敗時(同名ブランチが既にある等)は後続のPR作成に進まない
+  git checkout -b "release/$(date '+%Y-%m')/$branch_suffix" || return 1
+
   echo "続けてPRを作成します"
   echo "PR title suffix: リリース内容を日本語で入力してください">&2
   # readではなくvaredを使ってemacsキーバインド(Ctrl-H等)を有効化する
-  vared -c -p "content(Japanese)" pr_title_suffix 
-  gh pr new --base main --title "Release/$(date '+%Y-%m')/${pr_title_suffix}"
+  vared -c -p "content(Japanese)" pr_title_suffix
+  # PR作成に失敗した場合はリトライしやすいようreleaseブランチに留まる
+  gh pr new --base main --title "Release/$(date '+%Y-%m')/${pr_title_suffix}" || {
+    echo "PR作成に失敗しました。releaseブランチに留まります" >&2
+    return 1
+  }
+
+  # 全工程が成功した場合のみdevelopへ戻る
+  git checkout "$base_branch"
 }
 
 # Git作業前提: tracked変更(staged/unstaged)がないことを確認
