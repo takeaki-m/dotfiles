@@ -71,6 +71,13 @@ vim.api.nvim_create_autocmd("LspAttach", {
     vim.keymap.set("n", "gi", vim.lsp.buf.implementation, with_desc("Go to implementation"))
     vim.keymap.set("n", "<leader>gt", vim.lsp.buf.type_definition, with_desc("Go to type definition"))
     vim.keymap.set("n", "gn", vim.lsp.buf.rename, with_desc("Rename symbol"))
+    -- 現在のファイルを rename し、import しているファイル側のパスも LSP に書き換えさせる。
+    -- 背景: Neovim 本体は LSP の workspace/willRenameFiles を送る仕組みを持たないため、
+    --   snacks.rename に「willRenameFiles 要求 → 返ってきた WorkspaceEdit 適用 → 実ファイル rename
+    --   → didRenameFiles 通知」の一連を任せる(同じ流れは nvim-tree の rename にも接続済み)。
+    vim.keymap.set("n", "<leader>mv", function()
+      require("snacks").rename.rename_file()
+    end, with_desc("Rename file (update imports)"))
     vim.keymap.set("n", "ga", vim.lsp.buf.code_action, with_desc("Code action"))
     vim.keymap.set("n", "ge", vim.diagnostic.open_float, with_desc("Show diagnostics"))
     vim.keymap.set("n", "g]", function ()

@@ -342,62 +342,6 @@ vim.api.nvim_create_autocmd({ "TabEnter", "User" }, {
   end,
 })
 
--- 【一時的な回避策】review.nvim(v1.12.0)が、ファイル切り替え後の diff バッファに
--- キーマップ(i でコメント追加など)と読み取り専用を付け損ねる問題への対処。
--- review.nvim / codediff 側で修正されたら、この autocmd ごと削除すること。
---
--- 問題の流れ:
---   1. codediff は CodeDiffFileSelect を「バッファ差し替えの前」に発火する
---   2. review.nvim はそれを受けて 100ms 後に、その時点の diff バッファへキーマップを付ける
---   3. リビジョン側(develop... / --staged / history など)は git から非同期で読むため、
---      100ms を超えると review.nvim は「古いバッファ」に付けてしまい、新しいバッファは
---      i が素の挿入モードのまま・編集可能のまま残る
--- 対処: codediff には「更新完了」イベントが無いので、一定時間ポーリングして
---       「新しいバッファに i の割り当てが無い」と分かった時点で review.nvim の再設定を1回だけ呼ぶ。
--- 注意: require("review")._on_file_select は非公開関数のため、review.nvim の更新で壊れる可能性がある。
-vim.api.nvim_create_autocmd("User", {
-  pattern = "CodeDiffFileSelect",
-  callback = function(ev)
-    local ok_cfg, review_config = pcall(require, "review.config")
-    local ok_lc, lifecycle = pcall(require, "codediff.ui.lifecycle")
-    if not (ok_cfg and ok_lc) then return end
-    local tabpage = (ev.data and ev.data.tabpage) or vim.api.nvim_get_current_tabpage()
-
-    -- 100ms 間隔で最大 3 秒(30 回)確認する。差し替えが無い(同じファイルを選び直した等)場合は何もせず終わる
-    local interval, max_tries, tries = 100, 30, 0
-
-    -- バッファに review.nvim のコメント追加キー(既定 i)が buffer-local で付いているか
-    local function has_review_map(bufnr, lhs)
-      for _, m in ipairs(vim.api.nvim_buf_get_keymap(bufnr, "n")) do
-        if m.lhs == lhs then return true end
-      end
-      return false
-    end
-
-    local function check()
-      tries = tries + 1
-      -- 別タブへ移った・セッションが閉じた場合は打ち切る(_on_file_select は現在のタブに対して動くため)
-      if vim.api.nvim_get_current_tabpage() ~= tabpage or not lifecycle.get_session(tabpage) then return end
-      local cfg = review_config.get()
-      -- 編集モード(R で切り替え)では i を割り当てないのが正しい動作なので、補正しない
-      if not cfg.codediff.readonly then return end
-
-      local lhs = cfg.keymaps.readonly_add
-      local orig_buf, mod_buf = lifecycle.get_buffers(tabpage)
-      for _, bufnr in ipairs({ orig_buf, mod_buf }) do
-        if bufnr and vim.api.nvim_buf_is_valid(bufnr) and not has_review_map(bufnr, lhs) then
-          -- 新しいバッファに付け損ねている → キーマップと読み取り専用をまとめて付け直す
-          require("review")._on_file_select()
-          return
-        end
-      end
-      if tries < max_tries then vim.defer_fn(check, interval) end
-    end
-
-    vim.defer_fn(check, interval)
-  end,
-})
-
 -- codediff の起動用キーマップ
 -- <leader>v = view diff の名前空間。<leader>g はローカル git(fugitive)、<leader>G は GitHub(Octo)用。
 -- <leader>gt に LSP の型定義もあるため、diff を <leader>g に入れると「go to」と紛らわしい
@@ -409,6 +353,73 @@ vim.keymap.set("n", "<leader>vf", "<cmd>CodeDiff file HEAD<cr>", { desc = "CodeD
 vim.keymap.set("n", "<leader>vh", "<cmd>CodeDiff history %<cr>", { desc = "CodeDiff: file history" })
 -- visual 選択した行を変更したコミットだけを表示する(:'<,'> の範囲を渡すため <cmd> ではなく : を使う)
 vim.keymap.set("x", "<leader>vh", ":CodeDiff history<cr>", { desc = "CodeDiff: line history" })
+
+-- review.nvim: codediff の上でコメント(ノート)を付けながらレビューし、Markdown でエクスポートする
+-- 役割分担: codediff = 差分を見る / review.nvim = 差分にコメントを残す
+-- setup() は必須。ファイル切り替え時のキーマップ付け直し(CodeDiffFileSelect)・ハイライト・
+-- 通常ファイル上のノート表示などの autocmd はここで登録される(呼ばないと最初のファイルでしか i が効かない)。
+-- 設定は既定値のままで良いため空テーブルを渡す(lazy.nvim の opts = {} 相当)。
+require("review").setup({})
+
+-- review.nvim のコメント行の背景色を light テーマ向けに補正する
+-- 背景: review.nvim はコメントを付けた行の背景(ReviewNoteLine 等)を dark テーマ前提の
+--       暗い色(#0d1f28 など)で固定している。light テーマでは文字色も暗いため、
+--       背景と文字が同化してコメント箇所の本文が読めなくなる。
+-- 詳細: light のときだけ、種別ごとの色味(note=青 / suggestion=緑 / issue=黄 / praise=紫)を保った
+--       淡い背景に置き換える。dark のときは review.nvim の既定色をそのまま使う。
+-- 順序: colorscheme を切り替えるとハイライトがリセットされるため ColorScheme のたびに設定し直す。
+--       この autocmd はファイル末尾の colorscheme 適用より前に登録する必要がある。
+local function fix_review_line_hl()
+  if vim.o.background ~= "light" then return end
+  vim.api.nvim_set_hl(0, "ReviewNoteLine", { bg = "#ddf4ff" })
+  vim.api.nvim_set_hl(0, "ReviewSuggestionLine", { bg = "#dafbe1" })
+  vim.api.nvim_set_hl(0, "ReviewIssueLine", { bg = "#fff8c5" })
+  vim.api.nvim_set_hl(0, "ReviewPraiseLine", { bg = "#fbefff" })
+end
+vim.api.nvim_create_autocmd("ColorScheme", { callback = fix_review_line_hl })
+fix_review_line_hl()
+
+-- review.nvim のエクスポート形式を差し替える(クリップボード / :Review preview / sidekick の全経路に効く)
+-- 全体: 既定の「英語の指示文 + 番号付き **[NOTE]** `file:line` - 本文」をやめ、
+--       1コメント1行の「@file#L行 本文」にする。Claude Code 等のエージェントに貼ったとき、
+--       @path でファイル参照として解釈され、#L で行が分かる形式に合わせるため。
+-- 詳細:
+--   - 行範囲は @file#L3868-3871、ファイル全体へのコメント(line=0)は @file のみ。
+--   - 変更前(diff の左側/inline の削除行)へのコメントは、既定では行番号に ~ を付け冒頭の
+--     説明文で意味を伝えていた。説明文を消すため、代わりに行の後ろへ「(変更前)」と明記する。
+--   - コメント種別(NOTE/ISSUE 等)は出力しない。
+-- 注意: setup にこの形式を変えるオプションは無いため、review.export.generate_markdown を上書きしている。
+--       export 内部は M.generate_markdown() 経由で呼ぶので上書きが効くが、review.nvim の更新で
+--       関数名や呼び出し方が変わると効かなくなる(その場合は既定の形式に戻るだけで、エラーにはならない)。
+require("review.export").generate_markdown = function()
+  local all_comments = require("review.store").get_all()
+  if #all_comments == 0 then
+    return "No comments yet."
+  end
+
+  local lines = {}
+  for _, c in ipairs(all_comments) do
+    local location = "@" .. c.file
+    if c.line ~= 0 then
+      location = location .. "#L" .. c.line
+      if c.line_end and c.line_end ~= c.line then
+        location = location .. "-" .. c.line_end
+      end
+      if (c.side or "new") == "old" then
+        location = location .. "(変更前)"
+      end
+    end
+    table.insert(lines, location .. " " .. c.text)
+  end
+  return table.concat(lines, "\n")
+end
+
+-- review.nvim の起動用キーマップ(<leader>r = review の名前空間。既存の <Leader>rp とは重ならない)
+vim.keymap.set("n", "<leader>rr", "<cmd>Review<cr>", { desc = "Review: working tree" })
+-- ブランチ全体を PR 相当でレビューする(<leader>vm は差分を見るだけ、こちらはコメントを残せる)
+vim.keymap.set("n", "<leader>rb", "<cmd>Review branch<cr>", { desc = "Review: branch" })
+-- review を開いていない普段の編集中でもノートを残す。visual では選択範囲('<,'>)を渡すため <cmd> ではなく : を使う
+vim.keymap.set({ "n", "x" }, "<leader>rn", ":Review note<cr>", { desc = "Review: note here" })
 
 -- 文字数・単語数・バイト数を statusline に常時表示する(g<C-g> の内容と同じ wordcount() が元)
 -- 背景: g<C-g> を毎回押さなくても、執筆中に分量をリアルタイムで把握したい。
@@ -869,6 +880,13 @@ local function setup_nvimtree()
       },
     },
   })
+  -- nvim-tree 上の rename(`r` キー)でも import パスを追従させる。
+  -- nvim-tree 自身は LSP に通知しないため、rename 完了イベントを購読して snacks.rename に
+  -- willRenameFiles / didRenameFiles の送信と import 書き換えの適用を委ねる。
+  local events = require("nvim-tree.api").events
+  events.subscribe(events.Event.NodeRenamed, function(data)
+    require("snacks").rename.on_rename_file(data.old_name, data.new_name)
+  end)
 end
 lazy.on_cmd(
   gh("nvim-tree/nvim-tree.lua"),
@@ -879,7 +897,8 @@ lazy.on_cmd(
 -- obsidian: markdown を開いた時にロード
 -- cmd だと wiki link 補完や UI 装飾が手動コマンド実行まで無効になるため ft(markdown) を使う
 local function setup_obsidian()
-  local obsidian_valut_path = "/Users/take/Documents/obsidian"
+  -- ユーザー名の異なる環境でも動くよう、ホームディレクトリ起点で解決する
+  local obsidian_valut_path = vim.fn.expand("~/Documents/obsidian")
   require("obsidian").setup({
     -- 旧コマンド形式(ObsidianXxx)を無効化し、新形式(Obsidian xxx)のみ使用する
     legacy_commands = false,
