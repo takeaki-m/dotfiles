@@ -443,7 +443,7 @@ gcr() {
 }
 
 # 入力補完
-autoload -Uz compinit && compinit
+#autoload -Uz compinit && compinit
 # 大文字小文字を区別しない
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 

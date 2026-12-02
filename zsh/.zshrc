@@ -39,7 +39,11 @@ test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell
 # ユーザー名の異なる環境でも動くよう、Docker Desktop が書いた絶対パスを $HOME に置き換えている
 fpath=($HOME/.docker/completions $fpath)
 autoload -Uz compinit
-compinit
+if [[ -O /opt/homebrew ]]; then
+  compinit
+else
+  compinit -i
+fi
 # End of Docker CLI completions
 
 # Added by Antigravity
