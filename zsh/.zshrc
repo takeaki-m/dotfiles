@@ -18,9 +18,6 @@ if [ -d $ZSHHOME -a -r $ZSHHOME -a \
     done
 fi
 
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
-export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
 # libpqは利用しないので、コメントアウト
 # export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 # homebrewでinstallしたgitを利用する
@@ -56,3 +53,6 @@ export PATH="$VOLTA_HOME/bin:$PATH"
 
 # pnpm completion
 source <(pnpm completion zsh)
+#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
+export SDKMAN_DIR="$HOME/.sdkman"
+[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
