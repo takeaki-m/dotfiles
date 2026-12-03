@@ -897,6 +897,7 @@ lazy.on_cmd(
 -- obsidian: markdown を開いた時にロード
 -- cmd だと wiki link 補完や UI 装飾が手動コマンド実行まで無効になるため ft(markdown) を使う
 local function setup_obsidian()
+  if vim.fn.isdirectory(obsidian_valut_path) == 0 then return end
   -- ユーザー名の異なる環境でも動くよう、ホームディレクトリ起点で解決する
   local obsidian_valut_path = vim.fn.expand("~/Documents/obsidian")
   require("obsidian").setup({
