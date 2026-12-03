@@ -7,7 +7,7 @@ delay_seconds = 1
 [ui.toast.herdr]
 position = "bottom-right"
 [theme]
-name = "gruvbox-light"
+name = "one-light"
 auto_switch = false
 [keys]
 prefix="ctrl+s"
