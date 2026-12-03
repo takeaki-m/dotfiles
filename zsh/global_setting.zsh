@@ -563,8 +563,9 @@ lazygit(){
 }
 
 # nvim
-alias work="cd ~/work/aim/aim-suite"
+alias work="cd ~/aim/aim-suite"
 alias aim='vim ~/work/aim/aim-suite -c "cd ~/work/aim/aim-suite"'
+alias cr='claude --resume'
 
 # aim-suite: PRマージ後のローカル後片付け
 # 全体: DB停止 → develop最新化(fetch --prune / pull) → 不要worktree・branch削除(fzfで選択)
