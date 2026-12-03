@@ -45,7 +45,7 @@
       "src": "https://github.com/projekt0n/github-nvim-theme"
     },
     "gitsigns.nvim": {
-      "rev": "ea38d317af34f8ffcfbaf0f0dcc1471736661a4c",
+      "rev": "8ea60d7e3a4379bc1700231d4e5c8869175a6967",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
     },
     "harpoon": {
@@ -54,7 +54,7 @@
       "version": "'harpoon2'"
     },
     "indent-blankline.nvim": {
-      "rev": "f1e186e44d3b7f9ae918008e2c28ce37c6023d2d",
+      "rev": "fbc6d88222b5f75613cb95a22e89aa2f4e318a81",
       "src": "https://github.com/lukas-reineke/indent-blankline.nvim"
     },
     "lazydev.nvim": {
@@ -94,7 +94,7 @@
       "src": "https://github.com/hrsh7th/nvim-cmp"
     },
     "nvim-lspconfig": {
-      "rev": "7d22e678970d95d8d18494ec389c52b07111c53a",
+      "rev": "f3734e9e8c25ca94196296d53d3bc861057a1582",
       "src": "https://github.com/neovim/nvim-lspconfig"
     },
     "nvim-markdown": {
@@ -106,11 +106,11 @@
       "src": "https://github.com/kylechui/nvim-surround"
     },
     "nvim-tree.lua": {
-      "rev": "7425a6a7ba18b8d283a327407701be85bb4bd8ff",
+      "rev": "5e2baa1eac757e25d707e926348524e7ae3b2b81",
       "src": "https://github.com/nvim-tree/nvim-tree.lua"
     },
     "nvim-treesitter": {
-      "rev": "52773f0d13a0c11d0c3ef33c14ab6ecc1c17148b",
+      "rev": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
@@ -128,11 +128,11 @@
       "src": "https://github.com/nvim-tree/nvim-web-devicons"
     },
     "obsidian.nvim": {
-      "rev": "7b00dc1fbcd339ea3b0ed796f55ecb8b37484e0b",
+      "rev": "58ed4d3b8666f19862420c76e6cb28b0a9e4d4ee",
       "src": "https://github.com/obsidian-nvim/obsidian.nvim"
     },
     "octo.nvim": {
-      "rev": "c4d3a12e1d6a62408d6f83b3d9387392bcf79bdf",
+      "rev": "4b229445735c394ad9659ab28dc9285a26782356",
       "src": "https://github.com/pwntester/octo.nvim"
     },
     "plenary.nvim": {
@@ -140,7 +140,7 @@
       "src": "https://github.com/nvim-lua/plenary.nvim"
     },
     "render-markdown.nvim": {
-      "rev": "a67f826164c38c836fc6060f32b275c4c43317a7",
+      "rev": "54380ca2a56c2b4d87e6225bcbd4acc9e2411392",
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
     "review.nvim": {
